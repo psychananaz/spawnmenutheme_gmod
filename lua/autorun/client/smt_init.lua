@@ -6,6 +6,8 @@ if SMT.Debug then print("SMT (Spawnmenu Theme) loaded...") end
 include "smt/settings/cl_smt_settings_api.lua"
 include "smt/cl_smt_colors.lua"
 include "smt/cl_smt_theme.lua"
+include "smt/cl_smt_presets.lua"
+include "smt/cl_smt_storage.lua"
 include "smt/vgui/cl_smt_color_row.lua"
 include "smt/settings/cl_smt_theme_tab.lua"
 
