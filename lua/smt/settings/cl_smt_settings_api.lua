@@ -145,17 +145,23 @@ function Option:Choice(label, convar, default, choices, help)
     end)
 end
 
+---Adds a color as a compact row that opens a color picker when clicked.
 ---@param label string
 ---@param convar string Prefix of the created convars: <convar>_r, _g, _b and _a.
 ---@param default Color
+---@param onCreate? fun(row: SMT.ColorRow) Gets the row each time the page is built.
 ---@return SMT.Option
-function Option:Color(label, convar, default)
+function Option:Color(label, convar, default, onCreate)
     for _, channel in ipairs({ "r", "g", "b", "a" }) do
         addConVar(self, convar .. "_" .. channel, tostring(default[channel]), nil, 0, 255)
     end
 
     return self:Custom(function(panel)
-        panel:ColorPicker(label, convar .. "_r", convar .. "_g", convar .. "_b", convar .. "_a")
+        ---@class SMT.ColorRow
+        local row = vgui.Create("SMT_ColorRow", panel)
+        row:Setup(panel, label, convar, default)
+        panel:AddItem(row)
+        if onCreate then onCreate(row) end
     end)
 end
 
