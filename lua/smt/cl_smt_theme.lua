@@ -4,11 +4,11 @@ local Theme = SMT.Theme
 
 Theme.SkinName = "smt_skin"
 
----Set by the skin file. Rebuilds the skin from the current palette.
+---Set by cl_smt_skin.lua.
 ---@type fun()?
 Theme.ApplySkin = Theme.ApplySkin
 
----The live palette, keyed as in Theme.Groups. Refresh() updates these colours in place, so references never go stale.
+---Refresh() changes these in place because the skin holds references to them.
 ---@type table<string, Color>
 Theme.Colors = Theme.Colors or {}
 
@@ -18,15 +18,12 @@ for _, group in ipairs(Theme.Groups) do
     end
 end
 
----Palette colours the user changed from their default.
 ---@type table<Color, boolean>
 Theme.Customized = Theme.Customized or {}
 
----Materials whose texture is turned off.
 ---@type table<string, boolean>
 Theme.IsFlat = Theme.IsFlat or {}
 
----Writes a mix of two colours into target.
 ---@param target Color
 ---@param from Color
 ---@param to Color
@@ -43,7 +40,6 @@ function Theme.IsEnabled()
     return GetConVar("smt_enabled"):GetBool()
 end
 
----Reads the palette from the settings and makes every open panel pick it up.
 function Theme.Refresh()
     for _, group in ipairs(Theme.Groups) do
         for _, entry in ipairs(group.colors) do
@@ -64,15 +60,14 @@ function Theme.Refresh()
     if Theme.ApplySkin then Theme.ApplySkin() end
     derma.RefreshSkins()
 
-    -- Labels only read their colour during layout, so they would keep the old one until then.
+    -- Labels only read their color during layout.
     for _, panel in pairs(vgui.GetAll()) do
         ---@cast panel DLabel
         if panel.UpdateColours then panel:InvalidateLayout() end
     end
 end
 
--- ForceDermaSkin hooks run in no defined order, so another skin addon can win over ours.
--- Overriding the lookup they feed into makes the result predictable.
+-- With the ForceDermaSkin hook, another skin addon can win depending on hook order.
 Theme.GetFallbackSkin = Theme.GetFallbackSkin or derma.GetDefaultSkin
 
 ---@diagnostic disable-next-line: duplicate-set-field

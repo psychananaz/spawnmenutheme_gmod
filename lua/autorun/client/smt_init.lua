@@ -17,8 +17,7 @@ local function loadSkin()
     include "smt/cl_smt_skin.lua"
 end
 
--- Autorun runs before the game creates the default skin and most panels, which our skin builds on.
--- They already exist when this file is reloaded mid-game.
+-- The default skin isn't loaded yet when autorun runs, and ours is built on top of it.
 if derma.GetNamedSkin("Default") then
     loadSkin()
 else

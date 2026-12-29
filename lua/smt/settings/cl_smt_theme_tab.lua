@@ -30,26 +30,22 @@ local function buildPresets(panel)
     for _, preset in ipairs(Theme.Presets) do addCard(grid, preset.name, preset.data) end
 
     ---@class SMT.UndoButton : DButton
-    local undo = panel:Button("Undo last theme change")
+    local undo = panel:Button("Undo")
     function undo:DoClick() Theme.Undo() end
     function undo:Think() self:SetEnabled(Theme.Previous ~= nil) end
 end
 
 ---@param panel ControlPanel
 local function buildSavedThemes(panel)
-    panel:Help("Your themes")
+    panel:Help("Saved themes")
     local grid = addCardGrid(panel)
-    local empty = panel:ControlHelp("Nothing saved yet. Name the current theme below to keep it.")
 
     local function refill()
         grid:Clear()
-        local saved = Theme.GetSaved()
-        empty:SetVisible(#saved == 0)
-        empty:GetParent():InvalidateLayout()
 
-        for _, theme in ipairs(saved) do
+        for _, theme in ipairs(Theme.GetSaved()) do
             addCard(grid, theme.name, theme.data):SetDeletable(function()
-                Derma_Query(("Delete the theme \"%s\"?"):format(theme.name), "Delete theme", "Delete", function()
+                Derma_Query(("Delete \"%s\"?"):format(theme.name), "Delete theme", "Delete", function()
                     Theme.Delete(theme.name)
                     if IsValid(grid) then refill() end
                 end, "Cancel")
@@ -61,11 +57,11 @@ local function buildSavedThemes(panel)
 
     ---@class SMT.ThemeNameEntry : DTextEntry
     local name = vgui.Create("DTextEntry", panel)
-    name:SetPlaceholderText("Theme name")
+    name:SetPlaceholderText("Name")
     panel:AddItem(name)
 
     ---@class SMT.SaveButton : DButton
-    local save = panel:Button("Save current theme")
+    local save = panel:Button("Save")
     function save:Think() self:SetEnabled(name:GetValue():Trim() ~= "") end
 
     local function saveCurrent()
@@ -80,7 +76,7 @@ local function buildSavedThemes(panel)
         end
 
         if Theme.IsSaved(themeName) then
-            Derma_Query(("Replace the saved theme \"%s\"?"):format(themeName), "Save theme", "Replace", write, "Cancel")
+            Derma_Query(("Overwrite \"%s\"?"):format(themeName), "Save theme", "Overwrite", write, "Cancel")
         else
             write()
         end
@@ -96,18 +92,16 @@ local themes = tab:Category("Themes")
 
 themes:Option("Themes")
     :Toggle("Enable theme", "smt_enabled", true)
-    :Help("Pick a theme to start from, then fine-tune it under Colors.")
     :Custom(buildPresets)
     :Custom(buildSavedThemes)
     :OnChange(refresh)
 
 themes:Option("Quick theme")
-    :Help("Choose three colors and the rest of the theme is worked out from them.")
     :Color("Background", "smt_quick_background", Color(38, 39, 43))
     :Color("Text", "smt_quick_text", Color(232, 232, 235))
     :Color("Accent", "smt_quick_accent", Color(66, 133, 244))
-    :Toggle("Use textures", "smt_quick_textures", true)
-    :Button("Create theme", function()
+    :Toggle("Textures", "smt_quick_textures", true)
+    :Button("Create", function()
         Theme.Load(Theme.Generate(
             SMT.Settings.GetColor("smt_quick_background"),
             SMT.Settings.GetColor("smt_quick_text"),
@@ -135,8 +129,6 @@ for _, group in ipairs(Theme.Groups) do
         end
     end)
 
-    page:Help("Point at a color to see what it changes. Click it, or a part of the preview, to edit it.")
-
     for _, entry in ipairs(group.colors) do
         page:Color(entry[2], Theme.ConVarOf(entry), entry[3], function(row)
             rows[entry[1]] = row
@@ -147,10 +139,10 @@ for _, group in ipairs(Theme.Groups) do
     end
 
     for _, material in ipairs(group.materials) do
-        page:Toggle("Texture: " .. material[2], Theme.TextureConVarOf(material[1]), true)
+        page:Toggle(material[2], Theme.TextureConVarOf(material[1]), true)
     end
 
-    page:ResetButton("Reset this page")
+    page:ResetButton("Reset page")
 end
 
 tab:Category("Fonts")

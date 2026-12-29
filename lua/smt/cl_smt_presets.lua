@@ -1,8 +1,8 @@
 local Theme = SMT.Theme
 
 ---@class SMT.ThemeData
----@field colors? table<string, number[]> Changed colours only, as { r, g, b, a } by palette key.
----@field flat? table<string, boolean> Materials with their texture turned off.
+---@field colors? table<string, number[]> Only the ones that differ from the default.
+---@field flat? table<string, boolean> Materials without a texture.
 
 ---@param from Color
 ---@param to Color
@@ -14,7 +14,6 @@ local function mix(from, to, amount)
     return result
 end
 
----Black or white, whichever is readable on the given colour.
 ---@param color Color
 ---@return Color
 local function readableOn(color)
@@ -22,11 +21,10 @@ local function readableOn(color)
     return brightness > 150 and Color(20, 20, 20) or Color(255, 255, 255)
 end
 
----Works out a whole theme from three colours.
 ---@param background Color
 ---@param text Color
 ---@param accent Color
----@param isFlat? boolean Turns all textures off.
+---@param isFlat? boolean
 ---@return SMT.ThemeData
 function Theme.Generate(background, text, accent, isFlat)
     local function shade(amount) return mix(background, text, amount) end
@@ -34,7 +32,6 @@ function Theme.Generate(background, text, accent, isFlat)
     local muted = mix(text, background, 0.4)
     local border = shade(0.3)
     local header = mix(background, accent, 0.55)
-    -- Inputs go the other way from the text, so they look sunken in dark themes and bright in light ones.
     local input = mix(background, readableOn(text), 0.35)
 
     local palette = {

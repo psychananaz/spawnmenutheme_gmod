@@ -41,12 +41,12 @@ function PANEL:Init()
     self.ResetButton:DockMargin(4, 4, 4, 4)
     self.ResetButton:SetWide(16)
     self.ResetButton:SetImage("icon16/arrow_undo.png")
-    self.ResetButton:SetTooltip("Back to default")
+    self.ResetButton:SetTooltip("Reset")
 
     function self.ResetButton:DoClick() row:Reset() end
 end
 
----@param owner table The page. Only one row of an owner is open at a time.
+---@param owner table Only one row per owner can be open.
 ---@param label string
 ---@param convar string
 ---@param default Color
@@ -57,7 +57,7 @@ function PANEL:Setup(owner, label, convar, default)
     self.Header:SetText(label)
 end
 
----For override. Called when the cursor enters or leaves the row.
+---For override.
 ---@param isHovered boolean
 function PANEL:OnHover(isHovered) end
 
@@ -88,7 +88,6 @@ function PANEL:Toggle()
 
     surface.PlaySound("ui/buttonclick.wav")
     self:InvalidateLayout()
-    -- The rows below only move once the whole page is laid out again.
     self:InvalidateParent()
     self.Owner:InvalidateLayout()
 end

@@ -5,7 +5,7 @@ local DIRECTORY = "smt_themes"
 ---@param name string
 ---@return string
 local function pathOf(name)
-    -- The checksum keeps names apart that only differ in characters a file name can't have.
+    -- Without the checksum, "a b" and "a_b" would share a file.
     return ("%s/%s_%s.json"):format(DIRECTORY, name:lower():gsub("[^%w]+", "_"), util.CRC(name:lower()))
 end
 
@@ -19,7 +19,6 @@ local function readColor(stored)
     return color
 end
 
----The current theme. Holds only what differs from the default.
 ---@return SMT.ThemeData
 function Theme.Export()
     local data = { colors = {}, flat = {} }
@@ -38,7 +37,6 @@ function Theme.Export()
     return data
 end
 
----A theme's colour for a palette key, falling back to the default.
 ---@param data SMT.ThemeData
 ---@param entry SMT.ThemeColor
 ---@return Color
@@ -64,7 +62,6 @@ function Theme.IsCurrent(data)
     return true
 end
 
----Switches to a theme. Theme.Undo() goes back to the one before.
 ---@param data SMT.ThemeData
 function Theme.Load(data)
     Theme.Previous = Theme.Export()
@@ -94,7 +91,6 @@ function Theme.IsSaved(name)
     return file.Exists(pathOf(name), "DATA")
 end
 
----Saves the current theme, replacing one with the same name.
 ---@param name string
 function Theme.Save(name)
     local data = Theme.Export()

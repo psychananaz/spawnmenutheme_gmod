@@ -48,12 +48,12 @@ local function addConVar(option, name, default, help, min, max)
 
     cvars.AddChangeCallback(name, function()
         if not option.onChange then return end
-        -- A color changes four convars at once, so wait a tick and report them together.
+        -- A color changes four convars at once.
         timer.Create("SMT_OnChange_" .. option.id, 0, 1, function() option.onChange() end)
     end, "SMT_Settings")
 end
 
----Runs once after any setting of this option changes, wherever it sits in the chain.
+---Called when any setting on the page changes.
 ---@param callback fun()
 ---@return SMT.Option
 function Option:OnChange(callback)
@@ -61,7 +61,6 @@ function Option:OnChange(callback)
     return self
 end
 
----Adds a control with the native ControlPanel methods, for anything the other helpers don't cover.
 ---@param build fun(panel: ControlPanel)
 ---@return SMT.Option
 function Option:Custom(build)
@@ -76,7 +75,7 @@ function Option:Help(text)
 end
 
 ---@param label string
----@param convar string Created and saved automatically.
+---@param convar string
 ---@param default? boolean
 ---@param help? string
 ---@return SMT.Option
@@ -90,7 +89,7 @@ function Option:Toggle(label, convar, default, help)
 end
 
 ---@param label string
----@param convar string Created and saved automatically.
+---@param convar string
 ---@param default number
 ---@param min number
 ---@param max number
@@ -107,7 +106,7 @@ function Option:Slider(label, convar, default, min, max, decimals, help)
 end
 
 ---@param label string
----@param convar string Created and saved automatically.
+---@param convar string
 ---@param default? string
 ---@param help? string
 ---@return SMT.Option
@@ -121,9 +120,9 @@ function Option:Text(label, convar, default, help)
 end
 
 ---@param label string
----@param convar string Created and saved automatically.
+---@param convar string
 ---@param default string
----@param choices (string|{ [1]: string, [2]: string })[] Shown in order. Each is a value, or a { label, value } pair.
+---@param choices (string|{ [1]: string, [2]: string })[] Values or { label, value } pairs.
 ---@param help? string
 ---@return SMT.Option
 function Option:Choice(label, convar, default, choices, help)
@@ -145,11 +144,10 @@ function Option:Choice(label, convar, default, choices, help)
     end)
 end
 
----Adds a color as a compact row that opens a color picker when clicked.
 ---@param label string
----@param convar string Prefix of the created convars: <convar>_r, _g, _b and _a.
+---@param convar string Creates <convar>_r, _g, _b and _a.
 ---@param default Color
----@param onCreate? fun(row: SMT.ColorRow) Gets the row each time the page is built.
+---@param onCreate? fun(row: SMT.ColorRow)
 ---@return SMT.Option
 function Option:Color(label, convar, default, onCreate)
     for _, channel in ipairs({ "r", "g", "b", "a" }) do
@@ -176,7 +174,6 @@ function Option:Button(label, onClick)
     end)
 end
 
----Reads a color created with Option:Color.
 ---@param convar string
 ---@return Color
 function SMT.Settings.GetColor(convar)
@@ -184,7 +181,7 @@ function SMT.Settings.GetColor(convar)
     return Color(channel("r"), channel("g"), channel("b"), channel("a"))
 end
 
----Adds a button that puts every setting of this option back to its default.
+---Resets every setting on the page.
 ---@param label string
 ---@return SMT.Option
 function Option:ResetButton(label)
@@ -193,9 +190,8 @@ function Option:ResetButton(label)
     end)
 end
 
----Adds a clickable entry to the category. Chain controls onto the result to fill its page.
 ---@param label string
----@param id? string Derived from the label by default.
+---@param id? string Defaults to the label.
 ---@return SMT.Option
 function Category:Option(label, id)
     local option = setmetatable({
@@ -210,7 +206,7 @@ function Category:Option(label, id)
 end
 
 ---@param label string
----@param id? string Derived from the label by default.
+---@param id? string Defaults to the label.
 ---@return SMT.Category
 function Tab:Category(label, id)
     local category = setmetatable({
@@ -223,8 +219,8 @@ function Tab:Category(label, id)
     return category
 end
 
----Creates a spawnmenu tab. Call it while the addon loads, since the spawnmenu reads it when it is built.
----@param id string Unique. Category and option ids are prefixed with it.
+---Has to be called before the spawnmenu is created.
+---@param id string Prefix for the category and option ids.
 ---@param label string
 ---@param icon? string
 ---@return SMT.Tab
@@ -245,7 +241,7 @@ function SMT.Settings.Tab(id, label, icon)
     hook.Add("PopulateToolMenu", hookId, function()
         for _, category in ipairs(tab.categories) do
             for _, option in ipairs(category.options) do
-                -- Only the config argument (nil here) is deprecated, but the type library flags the whole function.
+                -- Only the config argument is deprecated.
                 ---@diagnostic disable-next-line: deprecated
                 spawnmenu.AddToolMenuOption(tab.id, category.id, option.id, option.label, "", nil, function(panel)
                     for _, build in ipairs(option.controls) do build(panel) end

@@ -1,7 +1,3 @@
--- Derma's default skin paints every panel through the drawing functions in SKIN.tex and
--- the text colours in SKIN.Colours. The tables below say which palette colour each of them uses.
--- An entry replaces the default one only once a colour it uses has been customised,
--- or its texture has been turned off, so an untouched theme is the default Derma skin.
 
 local C = SMT.Theme.Colors
 local Customized = SMT.Theme.Customized
@@ -15,8 +11,7 @@ local SKIN = {
 
 ---@alias SMT.Draw fun(x: number, y: number, w: number, h: number, tint?: Color)
 
--- The default skin's texture split into white layers, so its shapes keep their corners and shading in any colour.
--- They share the original's layout. The shade layer holds the highlights and shadows and is never coloured.
+-- The default skin's texture, split up so the parts can be colored separately.
 local layers = {
     fill = Material("smt/fill.png"),
     shade = Material("smt/shade.png"),
@@ -24,13 +19,12 @@ local layers = {
     mark = Material("smt/mark.png"),
 }
 
----The palette colours for a piece of the default skin's artwork.
 ---@class SMT.Paint
----@field material? string Whose texture setting it follows, see the materials in SMT.Theme.Groups.
+---@field material? string Id from SMT.Theme.Groups.
 ---@field fill? Color
 ---@field border? Color
----@field mark? Color The symbol on top, such as a check mark or an arrow. The title bar for windows.
----@field beside? Color A neighbour's colour. Changing that one replaces the default artwork here too.
+---@field mark? Color Check marks, arrows and so on. For windows, the title bar.
+---@field beside? Color Color of the part next to it. If that one changes, this is redrawn too.
 local Paint = {}
 
 ---@param material? string
@@ -51,12 +45,11 @@ end
 local setMaterial = surface.SetMaterial
 local tinted = Color(255, 255, 255)
 
----Runs a default drawing function with one of our layers in place of its texture. The function keeps
----its texture and region to itself, so swapping the texture as it is set is what lets us reuse it.
+---The default draw functions keep their texture in a local, so it's swapped while they set it.
 ---@param original SMT.Draw
 ---@param layer IMaterial
 ---@param color Color
----@param tint? Color Multiplied in, which is how the default skin treats a panel's own background colour.
+---@param tint? Color The panel's own background color.
 local function drawLayer(original, layer, color, x, y, w, h, tint)
     if tint then
         tinted:SetUnpacked(color.r * tint.r / 255, color.g * tint.g / 255, color.b * tint.b / 255, color.a * tint.a / 255)
@@ -97,7 +90,6 @@ local function setDrawColor(color, tint)
     surface.SetDrawColor(color.r * tint.r / 255, color.g * tint.g / 255, color.b * tint.b / 255, color.a * tint.a / 255)
 end
 
----The version without texture: plain rectangles, keeping only the symbols from the artwork.
 ---@param colors SMT.Paint
 ---@param original SMT.Draw
 ---@return SMT.Draw
@@ -204,7 +196,7 @@ local shapes = {
             Button = {
                 Normal = symbol(C.field_text),
                 Hover = symbol(C.field_text),
-                -- Collapsed categories use this one for the arrow in their header.
+                -- Also the arrow on collapsed categories.
                 Down = symbol(C.category_header_text),
                 Disabled = symbol(C.field_placeholder),
             },
@@ -363,13 +355,11 @@ local function build(value, original)
     local draw = (isFlat and flatten or recolor)(value, original)
     if value ~= activeTab then return draw end
 
-    -- The active tab reaches 8px into the page, so it has to stop at the page's edge to not cover it.
-    -- With textures it goes on for the 2px of the page's rim, which joins the two.
+    -- The active tab overlaps the page by 8px. The textured one keeps 2px to cover the page's border.
     local overlap = isFlat and 8 or 6
     return function(x, y, w, h, tint) draw(x, y, w, h - overlap, tint) end
 end
 
----Combines our entries with the default skin's, preferring ours where a colour was customised.
 ---@param ours table
 ---@param base table
 ---@return table
@@ -392,7 +382,6 @@ end
 local default = derma.GetNamedSkin("Default")
 local highlightColor = Color(255, 0, 200)
 
----Builds everything in the skin that depends on the palette.
 ---@return table<string, any>
 local function buildFields()
     local fields = {
@@ -404,7 +393,7 @@ local function buildFields()
         fields[key] = isCustomized(color) and color or default[key]
     end
 
-    -- The default skin's paint functions ask for a "Dead" state that it never defines.
+    -- The default skin uses these but never defines them.
     local scroller = fields.tex.Scroller
     for _, side in ipairs({ "Up", "Down", "Left", "Right" }) do
         scroller[side .. "Button_Dead"] = build(
@@ -427,8 +416,7 @@ function SMT.Theme.ApplySkin()
     table.Merge(SKIN, current, true)
 end
 
----Makes everything that uses a palette colour flash, until the returned function is called.
----Meant to wrap the painting of a single panel, so only that panel shows it.
+---Flashes a color until stop is called. Call both within one paint, or it shows on every panel.
 ---@param key string
 ---@return fun() stop
 function SMT.Theme.StartHighlight(key)
@@ -452,8 +440,7 @@ end
 
 local entryText = Color(0, 0, 0)
 
--- Some panels, like the colour mixer, set dark text meant for a white field.
--- Mixing it with the theme's text colour keeps the hue but makes it readable.
+-- The color mixer hard-codes dark text, which is unreadable on dark inputs.
 function SKIN:PaintTextEntry(panel, w, h)
     local own = panel.m_colText
     if own and (Customized[C.field] or Customized[C.field_text]) then
@@ -467,8 +454,7 @@ end
 
 derma.DefineSkin(SMT.Theme.SkinName, "SMT Skin", SKIN)
 
--- DProperties paints its rows white without asking the skin.
--- This wraps CreateRow because other skin addons replace the same paint function inside GetCategory, which runs first.
+-- DProperties hard-codes white rows. Other skin addons override GetCategory for this, and CreateRow runs after it.
 local properties = vgui.GetControlTable("DProperties")
 
 if properties then

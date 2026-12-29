@@ -1,14 +1,12 @@
----A small set of real controls that shows what a group of theme colours affects.
----Highlighting a colour makes the parts using it flash, and clicking a part reports its colour.
 ---@class SMT.Preview : Panel
 ---@field Highlighted? string
 local PANEL = {}
 
 ---@param class string
----@param key string Palette colour to report when this is clicked.
----@param x number Left edge as a fraction of the width.
+---@param key string Color to open when this is clicked.
+---@param x number Fraction of the preview width.
 ---@param y number
----@param w number Width as a fraction of the width.
+---@param w number Fraction of the preview width.
 ---@param h number
 ---@return any
 function PANEL:AddSample(class, key, x, y, w, h)
@@ -20,14 +18,13 @@ function PANEL:AddSample(class, key, x, y, w, h)
     return sample
 end
 
----Reports a colour for a part inside a sample. Later tags win where they overlap.
+---Later tags win where they overlap.
 ---@param panel Panel
 ---@param key string
 function PANEL:Tag(panel, key)
     table.insert(self.Tags, { panel = panel, key = key })
 end
 
----Adds a sample that only draws one thing the skin knows how to paint.
 ---@param hook string
 function PANEL:AddPainted(hook, key, x, y, w, h)
     local sample = self:AddSample("Panel", key, x, y, w, h)
@@ -116,7 +113,7 @@ builders["Categories"] = function(preview)
     local text = body:Add("DLabel")
     text:Dock(TOP)
     text:SetTall(40)
-    text:SetText("Controls go here")
+    text:SetText("Content")
     text:SetDark(true)
     text:SetContentAlignment(5)
     open:SetContents(body)
@@ -190,7 +187,7 @@ builders["Menus and tooltips"] = function(preview)
         option:SetText(state)
         option.Hovered = state == "Hovered"
         option:SetChecked(state == "Checked")
-        -- The original grows to its text and menu, but here the menu is already as wide as it should be.
+        -- The original resizes itself to fit a real DMenu.
         function option:PerformLayout()
             self:SetTall(22)
             baseclass.Get("DButton").PerformLayout(self)
@@ -241,7 +238,7 @@ function PANEL:Init()
     self.Samples = {}
     self.Tags = {}
     self.ContentHeight = 0
-    -- Shows the theme even while it is turned off.
+    -- So it also works while the theme is disabled.
     self:SetSkin(SMT.Theme.SkinName)
     self:SetCursor("hand")
 end
@@ -292,7 +289,7 @@ function PANEL:UpdateLabels()
     end
 end
 
--- Children paint between Paint and PaintOver, so the highlight only exists while they do.
+-- Children paint between Paint and PaintOver, which keeps the highlight inside the preview.
 function PANEL:Paint()
     if self.Highlighted then
         self.StopHighlight = SMT.Theme.StartHighlight(self.Highlighted)
@@ -327,7 +324,7 @@ function PANEL:OnMousePressed()
     if key then self:OnPick(key) end
 end
 
----For override. Called when a part of the preview is clicked.
+---For override.
 ---@param key string
 function PANEL:OnPick(key) end
 

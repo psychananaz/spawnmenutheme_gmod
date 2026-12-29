@@ -8,35 +8,32 @@ SMT.Theme = SMT.Theme or {}
 
 ---@class SMT.ThemeGroup
 ---@field name string
----@field materials { [1]: string, [2]: string }[] Id and label of the parts whose texture can be turned off.
+---@field materials { [1]: string, [2]: string }[] Id and label.
 ---@field colors SMT.ThemeColor[]
 
--- Every colour of the theme. The defaults match the default Derma skin, and the skin keeps the original drawing
--- for anything still at its default, so only the colours the user changes look different.
---
--- Each group becomes a settings page and each entry a colour picker on it,
--- so adding a line here is all it takes to get a new colour that the skin can use as SMT.Theme.Colors.<key>.
+-- Each group is a settings page. The defaults are sampled from the default Derma skin,
+-- and anything still at its default is drawn by that skin.
 ---@type SMT.ThemeGroup[]
 SMT.Theme.Groups = {
     {
         name = "Windows",
         materials = {
-            { "window", "Windows" },
-            { "window_button", "Close, maximize and minimize" },
+            { "window", "Window texture" },
+            { "window_button", "Window button texture" },
         },
         colors = {
             { "window",              "Window background",      Color(108, 111, 114), convar = "smt_bg" },
             { "title_bar",           "Title bar",              Color(120, 123, 125) },
             { "title_text",          "Title text",             Color(255, 255, 255, 204) },
-            { "title_text_inactive", "Title text (unfocused)", Color(162, 163, 165) },
+            { "title_text_inactive", "Unfocused title text",   Color(162, 163, 165) },
             { "window_border",       "Window border",          Color(75, 75, 75) },
         },
     },
     {
         name = "Tabs",
         materials = {
-            { "tab", "Tabs" },
-            { "sheet", "Pages" },
+            { "tab", "Tab texture" },
+            { "sheet", "Page texture" },
         },
         colors = {
             { "sheet",             "Page background",   Color(157, 161, 165, 153) },
@@ -49,9 +46,9 @@ SMT.Theme.Groups = {
     {
         name = "Panels and lists",
         materials = {
-            { "panel", "Panels" },
-            { "tree", "Trees" },
-            { "list", "Lists" },
+            { "panel", "Panel texture" },
+            { "tree", "Tree texture" },
+            { "list", "List texture" },
         },
         colors = {
             { "panel",      "Panel background", Color(234, 234, 234) },
@@ -65,19 +62,19 @@ SMT.Theme.Groups = {
     {
         name = "Categories",
         materials = {
-            { "category", "Categories" },
+            { "category", "Category texture" },
         },
         colors = {
-            { "category_list",        "Area around categories",                     Color(255, 255, 255) },
-            { "category_header",      "Category header",                            Color(0, 168, 255, 204) },
-            { "category_header_text", "Category header text",                       Color(255, 255, 255, 230) },
-            { "category_body",        "Category background (behind color pickers)", Color(255, 255, 255) },
+            { "category_list",        "Category list",        Color(255, 255, 255) },
+            { "category_header",      "Category header",      Color(0, 168, 255, 204) },
+            { "category_header_text", "Category header text", Color(255, 255, 255, 230) },
+            { "category_body",        "Category background",  Color(255, 255, 255) },
         },
     },
     {
         name = "Buttons",
         materials = {
-            { "button", "Buttons" },
+            { "button", "Button texture" },
         },
         colors = {
             { "button",               "Button",               Color(227, 227, 227) },
@@ -92,8 +89,8 @@ SMT.Theme.Groups = {
     {
         name = "Inputs",
         materials = {
-            { "field", "Text boxes and dropdowns" },
-            { "checkbox", "Checkboxes" },
+            { "field", "Input texture" },
+            { "checkbox", "Checkbox texture" },
         },
         colors = {
             { "field",             "Input background",     Color(255, 255, 255) },
@@ -108,8 +105,8 @@ SMT.Theme.Groups = {
     {
         name = "Menus and tooltips",
         materials = {
-            { "menu", "Menus" },
-            { "tooltip", "Tooltips" },
+            { "menu", "Menu texture" },
+            { "tooltip", "Tooltip texture" },
         },
         colors = {
             { "menu",         "Menu background",    Color(250, 250, 250) },
@@ -123,9 +120,9 @@ SMT.Theme.Groups = {
     {
         name = "Scrollbars and sliders",
         materials = {
-            { "scrollbar", "Scrollbars" },
-            { "slider", "Sliders" },
-            { "progress", "Progress bars" },
+            { "scrollbar", "Scrollbar texture" },
+            { "slider", "Slider texture" },
+            { "progress", "Progress bar texture" },
         },
         colors = {
             { "scroll_track",      "Scrollbar track", Color(184, 184, 184, 230) },
@@ -140,7 +137,7 @@ SMT.Theme.Groups = {
     {
         name = "Text and selection",
         materials = {
-            { "selection", "Selection" },
+            { "selection", "Selection texture" },
         },
         colors = {
             { "text",           "Text",             Color(10, 10, 10), convar = "smt_text" },

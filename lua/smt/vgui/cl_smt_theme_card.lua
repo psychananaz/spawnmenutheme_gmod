@@ -1,6 +1,5 @@
 local Theme = SMT.Theme
 
----A button showing a theme as a miniature window.
 ---@class SMT.ThemeCard : DButton
 local PANEL = {}
 
@@ -22,7 +21,6 @@ function PANEL:Setup(name, data)
     end
 end
 
----Adds a delete button in the corner.
 ---@param onDelete fun()
 function PANEL:SetDeletable(onDelete)
     ---@class SMT.DeleteButton : DImageButton
@@ -30,7 +28,7 @@ function PANEL:SetDeletable(onDelete)
     button:SetSize(16, 16)
     button:SetPos(self:GetWide() - 20, 4)
     button:SetImage("icon16/cross.png")
-    button:SetTooltip("Delete this theme")
+    button:SetTooltip("Delete")
     function button:DoClick() onDelete() end
 end
 
@@ -40,7 +38,7 @@ function PANEL:DoClick()
 end
 
 function PANEL:Think()
-    -- Comparing every colour is too much to do on every frame.
+    -- Too slow to do every frame.
     if (self.NextCheck or 0) > RealTime() then return end
     self.NextCheck = RealTime() + 0.25
     self.IsCurrent = Theme.IsCurrent(self.Data)
