@@ -1,0 +1,26 @@
+{
+    "runtime.version": "LuaJIT",
+    "runtime.nonstandardSymbol": [
+        "//",
+        "/**/",
+        "!",
+        "!=",
+        "&&",
+        "||",
+        "continue"
+    ],
+    "workspace.library": [
+        "/home/timpa/.local/share/glua-api/library",
+        "${addons}/garrysmod/module/library"
+    ],
+    "runtime.plugin": [
+        "/home/timpa/.local/share/glua-api/plugin.lua",
+        "${addons}/garrysmod/module/plugin.lua"
+    ],
+    "workspace.checkThirdParty": true,
+    "diagnostics.disable": ["duplicate-set-field"],
+    "runtime.special": {
+        "IncludeCS": "dofile",
+        "include": "dofile"
+    }
+}
