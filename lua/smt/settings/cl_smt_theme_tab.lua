@@ -16,6 +16,10 @@ for _, group in ipairs(SMT.Theme.Groups) do
         page:Color(entry[2], SMT.Theme.ConVarOf(entry), entry[3])
     end
 
+    for _, material in ipairs(group.materials) do
+        page:Toggle("Texture: " .. material[2], SMT.Theme.TextureConVarOf(material[1]), true)
+    end
+
     page:ResetButton("Reset this page")
 end
 

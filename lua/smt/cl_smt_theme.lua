@@ -22,6 +22,10 @@ end
 ---@type table<Color, boolean>
 Theme.Customized = Theme.Customized or {}
 
+---Materials whose texture is turned off.
+---@type table<string, boolean>
+Theme.IsFlat = Theme.IsFlat or {}
+
 ---Writes a mix of two colours into target.
 ---@param target Color
 ---@param from Color
@@ -48,6 +52,12 @@ function Theme.Refresh()
             live:SetUnpacked(color.r, color.g, color.b, color.a)
             Theme.Customized[live] = color.r ~= default.r or color.g ~= default.g
                 or color.b ~= default.b or color.a ~= default.a
+        end
+    end
+
+    for _, group in ipairs(Theme.Groups) do
+        for _, material in ipairs(group.materials) do
+            Theme.IsFlat[material[1]] = not GetConVar(Theme.TextureConVarOf(material[1])):GetBool()
         end
     end
 

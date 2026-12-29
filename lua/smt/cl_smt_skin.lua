@@ -1,10 +1,11 @@
 -- Derma's default skin paints every panel through the drawing functions in SKIN.tex and
 -- the text colours in SKIN.Colours. The tables below say which palette colour each of them uses.
 -- An entry replaces the default one only once a colour it uses has been customised,
--- so an untouched theme is the default Derma skin.
+-- or its texture has been turned off, so an untouched theme is the default Derma skin.
 
 local C = SMT.Theme.Colors
 local Customized = SMT.Theme.Customized
+local IsFlat = SMT.Theme.IsFlat
 
 local SKIN = {
     PrintName = "SMT Skin",
@@ -25,17 +26,26 @@ local layers = {
 
 ---The palette colours for a piece of the default skin's artwork.
 ---@class SMT.Paint
+---@field material? string Whose texture setting it follows, see the materials in SMT.Theme.Groups.
 ---@field fill? Color
 ---@field border? Color
 ---@field mark? Color The symbol on top, such as a check mark or an arrow. The title bar for windows.
+---@field beside? Color A neighbour's colour. Changing that one replaces the default artwork here too.
 local Paint = {}
 
+---@param material? string
 ---@param fill? Color
 ---@param border? Color
 ---@param mark? Color
 ---@return SMT.Paint
-local function paint(fill, border, mark)
-    return setmetatable({ fill = fill, border = border, mark = mark }, Paint)
+local function paint(material, fill, border, mark)
+    return setmetatable({ material = material, fill = fill, border = border, mark = mark }, Paint)
+end
+
+---@param color? Color
+---@return SMT.Paint
+local function symbol(color)
+    return paint(nil, nil, nil, color)
 end
 
 local setMaterial = surface.SetMaterial
@@ -80,25 +90,65 @@ local function recolor(colors, original)
     end
 end
 
-local button = paint(C.button, C.button_border)
-local buttonHover = paint(C.button_hover, C.button_border)
-local buttonDown = paint(C.button_down, C.button_border)
-local buttonDisabled = paint(C.button_disabled, C.button_border)
-local field = paint(C.field, C.field_border)
-local fieldFocus = paint(C.field, C.field_focus)
-local fieldDisabled = paint(C.field_disabled, C.field_border)
-local window = paint(C.window, C.window_border, C.title_bar)
-local selection = paint(C.accent)
-local tab = paint(C.tab_active)
-local tabInactive = paint(C.tab_inactive)
+---@param color Color
+---@param tint? Color
+local function setDrawColor(color, tint)
+    tint = tint or color_white
+    surface.SetDrawColor(color.r * tint.r / 255, color.g * tint.g / 255, color.b * tint.b / 255, color.a * tint.a / 255)
+end
+
+---The version without texture: plain rectangles, keeping only the symbols from the artwork.
+---@param colors SMT.Paint
+---@param original SMT.Draw
+---@return SMT.Draw
+local function flatten(colors, original)
+    local fill, border, mark = colors.fill, colors.border, colors.mark
+
+    return function(x, y, w, h, tint)
+        if fill then
+            setDrawColor(fill, tint)
+            surface.DrawRect(x, y, w, h)
+        end
+
+        if mark and colors.material == "window" then
+            setDrawColor(mark)
+            surface.DrawRect(x, y, w, 24)
+        elseif mark then
+            drawLayer(original, layers.mark, mark, x, y, w, h)
+        end
+
+        if border then
+            setDrawColor(border)
+            surface.DrawOutlinedRect(x, y, w, h)
+        end
+    end
+end
+
+local button = paint("button", C.button, C.button_border)
+local buttonHover = paint("button", C.button_hover, C.button_border)
+local buttonDown = paint("button", C.button_down, C.button_border)
+local buttonDisabled = paint("button", C.button_disabled, C.button_border)
+local field = paint("field", C.field, C.field_border)
+local fieldFocus = paint("field", C.field, C.field_focus)
+local fieldDisabled = paint("field", C.field_disabled, C.field_border)
+local checkbox = paint("checkbox", C.field, C.field_border)
+local checkboxChecked = paint("checkbox", C.field, C.field_border, C.check)
+local checkboxDisabled = paint("checkbox", C.field_disabled, C.field_border)
+local checkboxDisabledChecked = paint("checkbox", C.field_disabled, C.field_border, C.button_text_disabled)
+local window = paint("window", C.window, C.window_border, C.title_bar)
+local selection = paint("selection", C.accent)
+local expander = paint("tree", C.field, C.field_border, C.field_text)
+
+local activeTab = paint("tab", C.tab_active)
+activeTab.beside = C.sheet
 
 local shapes = {
     Selection = selection,
 
     Panels = {
-        Normal = paint(C.panel),
-        Bright = paint(C.button),
-        Dark = paint(C.window),
+        Normal = paint("panel", C.panel),
+        Bright = paint("panel", C.button),
+        Dark = paint("panel", C.window),
         Highlight = selection,
     },
 
@@ -107,33 +157,33 @@ local shapes = {
     Button_Down = buttonDown,
     Button_Dead = buttonDisabled,
 
-    Tree = paint(C.tree),
-    TreePlus = paint(C.field, C.field_border, C.field_text),
-    TreeMinus = paint(C.field, C.field_border, C.field_text),
+    Tree = paint("tree", C.tree),
+    TreePlus = expander,
+    TreeMinus = expander,
 
-    Checkbox = field,
-    Checkbox_Checked = paint(C.field, C.field_border, C.check),
-    CheckboxD = fieldDisabled,
-    CheckboxD_Checked = paint(C.field_disabled, C.field_border, C.button_text_disabled),
-    RadioButton = field,
-    RadioButton_Checked = paint(C.field, C.field_border, C.check),
-    RadioButtonD = fieldDisabled,
-    RadioButtonD_Checked = paint(C.field_disabled, C.field_border, C.button_text_disabled),
+    Checkbox = checkbox,
+    Checkbox_Checked = checkboxChecked,
+    CheckboxD = checkboxDisabled,
+    CheckboxD_Checked = checkboxDisabledChecked,
+    RadioButton = checkbox,
+    RadioButton_Checked = checkboxChecked,
+    RadioButtonD = checkboxDisabled,
+    RadioButtonD_Checked = checkboxDisabledChecked,
 
     TextBox = field,
     TextBox_Focus = fieldFocus,
     TextBox_Disabled = fieldDisabled,
 
-    MenuBG = paint(C.menu, C.menu_border),
-    MenuBG_Column = paint(C.menu, C.menu_border),
-    MenuBG_Hover = paint(C.menu_hover),
-    Menu_Strip = paint(C.menu_bar),
-    Menu_Check = paint(nil, nil, C.check),
-    Menu = { RightArrow = paint(nil, nil, C.button_text) },
+    MenuBG = paint("menu", C.menu, C.menu_border),
+    MenuBG_Column = paint("menu", C.menu, C.menu_border),
+    MenuBG_Hover = paint("menu", C.menu_hover),
+    Menu_Strip = paint("menu", C.menu_bar),
+    Menu_Check = symbol(C.check),
+    Menu = { RightArrow = symbol(C.button_text) },
 
-    Tab_Control = paint(C.sheet),
-    TabT_Active = tab,
-    TabT_Inactive = tabInactive,
+    Tab_Control = paint("sheet", C.sheet),
+    TabT_Active = activeTab,
+    TabT_Inactive = paint("tab", C.tab_inactive),
 
     Window = {
         Normal = window,
@@ -141,8 +191,8 @@ local shapes = {
     },
 
     Scroller = {
-        TrackV = paint(C.scroll_track),
-        TrackH = paint(C.scroll_track),
+        TrackV = paint("scrollbar", C.scroll_track),
+        TrackH = paint("scrollbar", C.scroll_track),
     },
 
     Input = {
@@ -152,71 +202,71 @@ local shapes = {
             Down = fieldFocus,
             Disabled = fieldDisabled,
             Button = {
-                Normal = paint(nil, nil, C.field_text),
-                Hover = paint(nil, nil, C.field_text),
+                Normal = symbol(C.field_text),
+                Hover = symbol(C.field_text),
                 -- Collapsed categories use this one for the arrow in their header.
-                Down = paint(nil, nil, C.category_header_text),
-                Disabled = paint(nil, nil, C.field_placeholder),
+                Down = symbol(C.category_header_text),
+                Disabled = symbol(C.field_placeholder),
             },
         },
         UpDown = {},
         Slider = {},
         ListBox = {
-            Background = paint(C.list, C.field_border),
-            Hovered = paint(C.list_hover),
-            EvenLine = paint(C.list_alt),
+            Background = paint("list", C.list, C.field_border),
+            Hovered = paint("list", C.list_hover),
+            EvenLine = paint("list", C.list_alt),
             EvenLineSelected = selection,
             OddLineSelected = selection,
         },
     },
 
     ProgressBar = {
-        Back = field,
-        Front = paint(C.progress),
+        Back = paint("progress", C.field, C.field_border),
+        Front = paint("progress", C.progress),
     },
 
     CategoryList = {
-        Outer = paint(C.category_list),
-        Header = paint(C.category_header),
-        InnerH = paint(C.category_header),
-        Inner = paint(C.category_body),
+        Outer = paint("category", C.category_list),
+        Header = paint("category", C.category_header),
+        InnerH = paint("category", C.category_header),
+        Inner = paint("category", C.category_body),
     },
 
-    Tooltip = paint(C.tooltip, C.menu_border),
+    Tooltip = paint("tooltip", C.tooltip, C.menu_border),
 }
 
 for _, name in ipairs({ "Close", "Maxi", "Restore", "Mini" }) do
-    shapes.Window[name] = paint(C.button, nil, C.title_text)
-    shapes.Window[name .. "_Hover"] = paint(C.button_hover, nil, C.title_text)
-    shapes.Window[name .. "_Down"] = paint(C.button_down, nil, C.title_text)
+    shapes.Window[name] = paint("window_button", C.button, nil, C.title_text)
+    shapes.Window[name .. "_Hover"] = paint("window_button", C.button_hover, nil, C.title_text)
+    shapes.Window[name .. "_Down"] = paint("window_button", C.button_down, nil, C.title_text)
 end
 
 for _, axis in ipairs({ "H", "V" }) do
-    shapes.Scroller["Button" .. axis .. "_Normal"] = paint(C.scroll_grip, C.button_border)
-    shapes.Scroller["Button" .. axis .. "_Hover"] = paint(C.scroll_grip_hover, C.button_border)
-    shapes.Scroller["Button" .. axis .. "_Down"] = paint(C.scroll_grip_down, C.button_border)
-    shapes.Scroller["Button" .. axis .. "_Disabled"] = paint(C.scroll_track, C.button_border)
+    shapes.Scroller["Button" .. axis .. "_Normal"] = paint("scrollbar", C.scroll_grip, C.button_border)
+    shapes.Scroller["Button" .. axis .. "_Hover"] = paint("scrollbar", C.scroll_grip_hover, C.button_border)
+    shapes.Scroller["Button" .. axis .. "_Down"] = paint("scrollbar", C.scroll_grip_down, C.button_border)
+    shapes.Scroller["Button" .. axis .. "_Disabled"] = paint("scrollbar", C.scroll_track, C.button_border)
 
     shapes.Input.Slider[axis] = {
-        Normal = paint(C.slider_knob, C.button_border),
-        Hover = buttonHover,
-        Down = buttonDown,
-        Disabled = buttonDisabled,
+        Normal = paint("slider", C.slider_knob, C.button_border),
+        Hover = paint("slider", C.button_hover, C.button_border),
+        Down = paint("slider", C.button_down, C.button_border),
+        Disabled = paint("slider", C.button_disabled, C.button_border),
     }
 end
 
 for _, side in ipairs({ "Up", "Down", "Left", "Right" }) do
-    shapes.Scroller[side .. "Button_Normal"] = paint(C.button, C.button_border, C.button_text)
-    shapes.Scroller[side .. "Button_Hover"] = paint(C.button_hover, C.button_border, C.button_text)
-    shapes.Scroller[side .. "Button_Down"] = paint(C.button_down, C.button_border, C.button_text)
+    shapes.Scroller[side .. "Button_Normal"] = paint("scrollbar", C.button, C.button_border, C.button_text)
+    shapes.Scroller[side .. "Button_Hover"] = paint("scrollbar", C.button_hover, C.button_border, C.button_text)
+    shapes.Scroller[side .. "Button_Down"] = paint("scrollbar", C.button_down, C.button_border, C.button_text)
 end
 
 for _, side in ipairs({ "Up", "Down" }) do
     shapes.Input.UpDown[side] = {
-        Normal = paint(nil, nil, C.field_text),
-        Hover = paint(nil, nil, C.field_text),
-        Down = paint(nil, nil, C.field_focus),
-        Disabled = paint(nil, nil, C.field_placeholder),
+        Normal = symbol(C.field_text),
+        Hover = symbol(C.field_text),
+        Down = symbol(C.field_focus),
+        Disabled = symbol(C.field_placeholder),
     }
 end
 
@@ -296,11 +346,27 @@ local looseColors = {
 local function isCustomized(value)
     if getmetatable(value) ~= Paint then return Customized[value] or false end
 
-    for _, color in pairs(value) do
-        if Customized[color] then return true end
+    if IsFlat[value.material] then return true end
+
+    for _, part in pairs(value) do
+        if Customized[part] then return true end
     end
 
     return false
+end
+
+---@param value SMT.Paint
+---@param original SMT.Draw
+---@return SMT.Draw
+local function build(value, original)
+    local isFlat = IsFlat[value.material]
+    local draw = (isFlat and flatten or recolor)(value, original)
+    if value ~= activeTab then return draw end
+
+    -- The active tab reaches 8px into the page, so it has to stop at the page's edge to not cover it.
+    -- With textures it goes on for the 2px of the page's rim, which joins the two.
+    local overlap = isFlat and 8 or 6
+    return function(x, y, w, h, tint) draw(x, y, w, h - overlap, tint) end
 end
 
 ---Combines our entries with the default skin's, preferring ours where a colour was customised.
@@ -316,7 +382,7 @@ local function combine(ours, base)
         if not isPaint and not IsColor(value) then
             result[key] = combine(value, base[key])
         elseif isCustomized(value) then
-            result[key] = isPaint and recolor(value, base[key]) or value
+            result[key] = isPaint and build(value, base[key]) or value
         end
     end
 
@@ -332,8 +398,8 @@ function SMT.Theme.ApplySkin()
     -- The default skin's paint functions ask for a "Dead" state that it never defines.
     local scroller = SKIN.tex.Scroller
     for _, side in ipairs({ "Up", "Down", "Left", "Right" }) do
-        scroller[side .. "Button_Dead"] = recolor(
-            paint(C.button_disabled, C.button_border, C.button_text_disabled),
+        scroller[side .. "Button_Dead"] = build(
+            paint("scrollbar", C.button_disabled, C.button_border, C.button_text_disabled),
             default.tex.Scroller[side .. "Button_Normal"]
         )
     end
