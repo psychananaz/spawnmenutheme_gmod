@@ -236,9 +236,9 @@ local shapes = {
 }
 
 for _, name in ipairs({ "Close", "Maxi", "Restore", "Mini" }) do
-    shapes.Window[name] = paint("window_button", C.button, nil, C.title_text)
-    shapes.Window[name .. "_Hover"] = paint("window_button", C.button_hover, nil, C.title_text)
-    shapes.Window[name .. "_Down"] = paint("window_button", C.button_down, nil, C.title_text)
+    shapes.Window[name] = paint("window_button", C.button, nil, C.button_text)
+    shapes.Window[name .. "_Hover"] = paint("window_button", C.button_hover, nil, C.button_text)
+    shapes.Window[name .. "_Down"] = paint("window_button", C.button_down, nil, C.button_text)
 end
 
 for _, axis in ipairs({ "H", "V" }) do
@@ -390,13 +390,22 @@ local function combine(ours, base)
 end
 
 local default = derma.GetNamedSkin("Default")
+local highlightColor = Color(255, 0, 200)
 
-function SMT.Theme.ApplySkin()
-    SKIN.tex = combine(shapes, default.tex)
-    SKIN.Colours = combine(textColors, default.Colours)
+---Builds everything in the skin that depends on the palette.
+---@return table<string, any>
+local function buildFields()
+    local fields = {
+        tex = combine(shapes, default.tex),
+        Colours = combine(textColors, default.Colours),
+    }
+
+    for key, color in pairs(looseColors) do
+        fields[key] = isCustomized(color) and color or default[key]
+    end
 
     -- The default skin's paint functions ask for a "Dead" state that it never defines.
-    local scroller = SKIN.tex.Scroller
+    local scroller = fields.tex.Scroller
     for _, side in ipairs({ "Up", "Down", "Left", "Right" }) do
         scroller[side .. "Button_Dead"] = build(
             paint("scrollbar", C.button_disabled, C.button_border, C.button_text_disabled),
@@ -404,8 +413,40 @@ function SMT.Theme.ApplySkin()
         )
     end
 
-    for key, color in pairs(looseColors) do
-        SKIN[key] = isCustomized(color) and color or default[key]
+    return fields
+end
+
+---@type table<string, any>
+local current
+---@type { key: string, fields: table<string, any> }?
+local highlighted
+
+function SMT.Theme.ApplySkin()
+    current = buildFields()
+    highlighted = nil
+    table.Merge(SKIN, current, true)
+end
+
+---Makes everything that uses a palette colour flash, until the returned function is called.
+---Meant to wrap the painting of a single panel, so only that panel shows it.
+---@param key string
+---@return fun() stop
+function SMT.Theme.StartHighlight(key)
+    local color = C[key]
+    local r, g, b, a = color:Unpack()
+    local wasCustomized = Customized[color]
+
+    Customized[color] = true
+    if not highlighted or highlighted.key ~= key then highlighted = { key = key, fields = buildFields() } end
+    table.Merge(SKIN, highlighted.fields, true)
+
+    local strength = 0.5 + 0.5 * math.sin(RealTime() * 6)
+    SMT.Theme.Blend(color, color, highlightColor, strength, math.max(a, 255 * strength))
+
+    return function()
+        color:SetUnpacked(r, g, b, a)
+        Customized[color] = wasCustomized
+        table.Merge(SKIN, current, true)
     end
 end
 
